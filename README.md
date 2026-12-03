@@ -1,2 +1,4 @@
 # transcriptiontool 
-Sverige &#x1F1F8;&#x1F1EA; · Storbritannien &#x1F1EC;&#x1F1E7;
+
+![Sverige](https://flagcdn.com/w40/se.png) 
+![Storbritannien](https://flagcdn.com/w40/gb.png) 
