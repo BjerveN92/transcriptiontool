@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "correctedText": { "type": "string" },
+    "summary":       { "type": "array", "items": { "type": "string" } },
+    "actionItems":   { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["correctedText", "summary", "actionItems"],
+  "additionalProperties": false
+}

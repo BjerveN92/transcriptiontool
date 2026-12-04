@@ -31,4 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
-backend-docs
+backend-docs.md
+KODKARTA.html
+KODREFERENS.md

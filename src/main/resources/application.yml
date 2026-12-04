@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: transkribering-backend
+  main:
+    banner-mode: off                     # stdout läses av Tauri (PORT=…)
+  webflux:
+    multipart:
+      max-disk-usage-per-part: 200MB
+      max-in-memory-size: 256KB
+
+server:
+  address: 127.0.0.1                     # bara lokalt
+  port: ${SERVER_PORT:0}                 # 0 = slumpad → PortAnnouncer
+
+openrouter:
+  base-url: https://openrouter.ai/api/v1
+  api-key: ${OPENROUTER_API_KEY:}
+
+  # ── Steg 1: transkriberare (ASR/STT) ─────────────────────────────
+  transcriber:
+    model: ${TRANSCRIBER_MODEL:openai/whisper-large-v3-turbo}
+    language: ${TRANSCRIBER_LANGUAGE:}   # tom = auto-detect, annars ISO-639-1 (t.ex. sv)
+    timeout: 120s                        # per segment
+    max-retries: 2                       # bara 429/5xx
+
+  # ── Steg 2: LLM-protokollföraren ─────────────────────────────────
+  protocol-writer:
+    model: ${PROTOCOL_WRITER_MODEL:openai/gpt-4o-mini}
+    temperature: ${PROTOCOL_WRITER_TEMPERATURE:0.2}
+    system-prompt: ${PROTOCOL_WRITER_PROMPT:classpath:prompts/system-prompt.txt}
+    schema: classpath:schema/transcript-analysis.schema.json
+    schema-name: transcript_analysis
+    timeout: 180s                        # långa möten ger lång correctedText
+    max-retries: 1
+
+ffmpeg:
+  path: ${FFMPEG_PATH:ffmpeg}
+  sample-rate: 16000
+  bitrate: 24k
+  segment-length: 10m                    # 10 min Opus 24k ≈ 1,8 MB (gräns: 25 MB/fil)
+  timeout: 15m
+  temp-dir: ${java.io.tmpdir}/transkribering
+
+cors:
+  allowed-origins:
+    - http://tauri.localhost             # Windows
+    - tauri://localhost                  # macOS
+    - http://localhost:5173              # Vite dev
+
+logging:
+  level:
+    com.mabj.transcriptiontool: DEBUG
