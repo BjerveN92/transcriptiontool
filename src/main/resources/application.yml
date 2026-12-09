@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: transkribering-backend
   main:
@@ -9,25 +11,25 @@ spring:
       max-in-memory-size: 256KB
 
 server:
-  address: 127.0.0.1                     # bara lokalt
-  port: ${SERVER_PORT:0}                 # 0 = slumpad → PortAnnouncer
+  address: 127.0.0.1                     
+  port: ${SERVER_PORT}                 
 
 openrouter:
   base-url: https://openrouter.ai/api/v1
-  api-key: ${OPENROUTER_API_KEY:}
+  api-key: ${OPENROUTER_API_KEY}
 
-  # ── Steg 1: transkriberare (ASR/STT) ─────────────────────────────
+  # === Steg 1: transkriberare (ASR/STT) ===
   transcriber:
-    model: ${TRANSCRIBER_MODEL:openai/whisper-large-v3-turbo}
+    model: ${TRANSCRIBER_MODEL}
     language: ${TRANSCRIBER_LANGUAGE:}   # tom = auto-detect, annars ISO-639-1 (t.ex. sv)
     timeout: 120s                        # per segment
     max-retries: 2                       # bara 429/5xx
 
-  # ── Steg 2: LLM-protokollföraren ─────────────────────────────────
+  #=== Steg 2: LLM-protokollföraren ===
   protocol-writer:
-    model: ${PROTOCOL_WRITER_MODEL:openai/gpt-4o-mini}
-    temperature: ${PROTOCOL_WRITER_TEMPERATURE:0.2}
-    system-prompt: ${PROTOCOL_WRITER_PROMPT:classpath:prompts/system-prompt.txt}
+    model: ${PROTOCOL_WRITER_MODEL}
+    temperature: ${PROTOCOL_WRITER_TEMPERATURE}
+    system-prompt: ${PROTOCOL_WRITER_PROMPT}
     schema: classpath:schema/transcript-analysis.schema.json
     schema-name: transcript_analysis
     timeout: 180s                        # långa möten ger lång correctedText
@@ -46,6 +48,7 @@ cors:
     - http://tauri.localhost             # Windows
     - tauri://localhost                  # macOS
     - http://localhost:5173              # Vite dev
+    - http://localhost:1420              # Tauri devUrl
 
 logging:
   level:

@@ -1,0 +1,159 @@
+{
+  "info": {
+    "name": "Transcriptiontool",
+    "description": "Tester för POST /api/pipeline (ljudfil → transkript → protokoll).\n\nStarta backend med SERVER_PORT=8080 (annars slumpas porten). Välj filer under Body → form-data → file i varje request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "1. Pipeline – kort ljudfil (happy path)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('correctedText är en icke-tom sträng', () => {",
+              "  pm.expect(body.correctedText).to.be.a('string').and.not.empty;",
+              "});",
+              "pm.test('summary och actionItems är listor', () => {",
+              "  pm.expect(body.summary).to.be.an('array');",
+              "  pm.expect(body.actionItems).to.be.an('array');",
+              "});",
+              "console.log('Svarstid (s):', pm.response.responseTime / 1000);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [], "description": "Välj en kort ljudfil (1–2 min, mp3/wav/m4a/ogg/opus/flac/webm)" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/pipeline", "host": ["{{baseUrl}}"], "path": ["api", "pipeline"] }
+      }
+    },
+    {
+      "name": "2. Pipeline – långt möte (timeout/trunkering)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "console.log('Svarstid (s):', pm.response.responseTime / 1000);",
+              "if (pm.response.code === 200) {",
+              "  pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "  console.log('correctedText-längd (tecken):', pm.response.json().correctedText.length);",
+              "} else {",
+              "  pm.test('Fel är 502 från LLM (timeout eller trunkering)', () => pm.response.to.have.status(502));",
+              "  console.log('Felmeddelande:', pm.response.json().message);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [], "description": "Välj en lång inspelning (30–60+ min)" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/pipeline", "host": ["{{baseUrl}}"], "path": ["api", "pipeline"] }
+      }
+    },
+    {
+      "name": "3. Fel – ingen fil skickad (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('ErrorResponse-format', () => {",
+              "  const b = pm.response.json();",
+              "  pm.expect(b).to.have.keys('timestamp', 'status', 'error', 'message');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "notfile", "value": "x", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/pipeline", "host": ["{{baseUrl}}"], "path": ["api", "pipeline"] }
+      }
+    },
+    {
+      "name": "4. Fel – tom fil (400 \"Filen är tom.\")",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('Meddelande', () => pm.expect(pm.response.json().message).to.include('tom'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [], "description": "Välj en tom fil på 0 byte (t.ex. tom.mp3)" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/pipeline", "host": ["{{baseUrl}}"], "path": ["api", "pipeline"] }
+      }
+    },
+    {
+      "name": "5. Fel - inte en ljudfil (400 från ffmpeg)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('ffmpeg-fel', () => pm.expect(pm.response.json().message).to.include('ffmpeg'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [], "description": "Välj t.ex. en .txt-fil" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/pipeline", "host": ["{{baseUrl}}"], "path": ["api", "pipeline"] }
+      }
+    }
+  ]
+}

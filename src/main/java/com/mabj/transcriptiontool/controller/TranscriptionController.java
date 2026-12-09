@@ -18,9 +18,7 @@ public class TranscriptionController {
 
     private final PipelineService pipelineService;
 
-    @PostMapping(value = "/pipeline",
-                 consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-                 produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/pipeline", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<TranscriptAnalysis> pipeline(@RequestPart("file") FilePart file) {
         return pipelineService.process(file);
     }

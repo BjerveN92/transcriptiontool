@@ -34,3 +34,5 @@ build/
 backend-docs.md
 KODKARTA.html
 KODREFERENS.md
+.env
+pipeline.md
